@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Keski-Maa Hahmolomake</title>
+    <style>
+        /* CSS: Täällä määritellään sovelluksen ulkonäkö */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #2c2f33; /* Tumma teema */
+            color: #ffffff;
+            margin: 0;
+            padding: 20px;
+        }
+        h1 {
+            text-align: center;
+            color: #d4af37; /* Kullanvärinen otsikko (Keski-Maa henki) */
+        }
+        .container {
+            display: flex;
+            gap: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .panel {
+            background-color: #23272a;
+            padding: 20px;
+            border-radius: 8px;
+            flex: 1;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        .panel h2 {
+            border-bottom: 2px solid #d4af37;
+            padding-bottom: 5px;
+        }
+        .row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            padding: 5px;
+            background-color: #36393f;
+            border-radius: 4px;
+        }
+        .row label {
+            font-weight: bold;
+            width: 100px;
+        }
+        input[type="number"] {
+            width: 60px;
+            padding: 5px;
+            border: 1px solid #555;
+            border-radius: 4px;
+            background-color: #202225;
+            color: white;
+            text-align: center;
+        }
+        /* Kentät, joita ei voi muokata (loppuarvot) */
+        input[readonly] {
+            background-color: #18191c;
+            border-color: #d4af37;
+            font-weight: bold;
+        }
+        .controls {
+            text-align: center;
+            margin-top: 20px;
+        }
+        button {
+            padding: 10px 20px;
+            background-color: #d4af37;
+            color: black;
+            border: none;
+            border-radius: 4px;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 0 10px;
+        }
+        button:hover {
+            background-color: #b5952f;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Keski-Maa Hahmolomake</h1>
+
+    <div class="controls">
+        <button onclick="tallennaHahmo()">Tallenna koneelle (JSON)</button>
+        <!-- Piilotettu input tiedoston lataamista varten -->
+        <input type="file" id="lataaTiedosto" style="display:none" onchange="lataaHahmo(event)">
+        <button onclick="document.getElementById('lataaTiedosto').click()">Lataa hahmo</button>
+    </div>
+
+    <div class="container" style="margin-top: 20px;">
+        
+        <!-- OMINAISUUDET -->
+        <div class="panel">
+            <h2>Ominaisuudet</h2>
+            <div class="row">
+                <label title="Ketteryys">KET</label>
+                <input type="number" id="attr-ket" class="ominaisuus" value="20" oninput="laskeKaikki()">
+            </div>
+            <div class="row">
+                <label title="Näppäryys">NÄP</label>
+                <input type="number" id="attr-nap" class="ominaisuus" value="20" oninput="laskeKaikki()">
+            </div>
+            <div class="row">
+                <label title="Voima">VOI</label>
+                <input type="number" id="attr-voi" class="ominaisuus" value="15" oninput="laskeKaikki()">
+            </div>
+            <div class="row">
+                <label title="Kestävyys">KES</label>
+                <input type="number" id="attr-kes" class="ominaisuus" value="15" oninput="laskeKaikki()">
+            </div>
+            <div class="row">
+                <label title="Älykkyys">ÄLY</label>
+                <input type="number" id="attr-äly" class="ominaisuus" value="15" oninput="laskeKaikki()">
+            </div>
+            <div class="row">
+                <label title="Vaisto">VAI</label>
+                <input type="number" id="attr-vai" class="ominaisuus" value="15" oninput="laskeKaikki()">
+            </div>
+            <div class="row">
+                <label title="Seurallisuus">SEU</label>
+                <input type="number" id="attr-seu" class="ominaisuus" value="15" oninput="laskeKaikki()">
+            </div>
+            <div class="row">
+                <label title="Uhka">UHK</label>
+                <input type="number" id="attr-uhk" class="ominaisuus" value="15" oninput="laskeKaikki()">
+            </div>
+            <div class="row">
+                <label title="Tahto">TAH</label>
+                <input type="number" id="attr-tah" class="ominaisuus" value="15" oninput="laskeKaikki()">
+            </div>
+        </div>
+
+        <!-- TAIDOT -->
+        <div class="panel">
+            <h2>Taidot</h2>
+            <div id="taidot-container">
+                </div>
+        </div>
+
+    </div>
+
+    <script>
+        /* JAVASCRIPT: Täällä on sovelluksen "aivot" eli matematiikka ja tallennus */
+
+        const taitolista = [
+            { id: "liikunta", nimi: "Liikunta", ominaisuus: "KET" },
+            { id: "suostuttelu", nimi: "Suostuttelu", ominaisuus: "SEU" },
+            { id: "salavihkaisuus", nimi: "Salavihkaisuus", ominaisuus: "NÄP" }
+            // Tähän voi myöhemmin listata kaikki loput Excelistä!
+        ];
+
+        let taidotHTML = ""; // Tähän kerätään kaikki loopin tuottama HTML-koodi
+
+        taitolista.forEach(function(taito) {
+            // Upotetaan taito.nimi, taito.ominaisuus ja taito.id oikeille paikoille
+            taidotHTML += `
+            <div class="row">
+                <label>${taito.nimi}</label>
+                <select id="skill-${taito.id}-attr" onchange="laskeKaikki()">
+                    <option value="attr-ket">KET</option>
+                    <option value="attr-nap">NÄP</option>
+                    <option value="attr-voi">VOI</option>
+                    <option value="attr-kes">KES</option>
+                    <option value="attr-äly">ÄLY</option>
+                    <option value="attr-vai">VAI</option>
+                    <option value="attr-seu">SEU</option>
+                    <option value="attr-uhk">UHK</option>
+                    <option value="attr-tah">TAH</option>
+                </select>
+            <input type="number" id="skill-${taito.id}-bonus" class="taito" value="0" oninput="laskeKaikki()">
+            <span>=</span>
+            <input type="number" id="skill-${taito.id}-total" readonly>
+        </div>
+        `;
+    });
+
+    // Lopuksi siirretään valmis HTML-koodikönttä sinne tyhjään säiliöön
+    document.getElementById('taidot-container').innerHTML = taidotHTML;
+    
+        // 1. Funktio, joka laskee kaikkien taitojen yhteisarvot
+        function laskeKaikki() {
+            taitolista.forEach(function(taito) {
+                // 1. Selvitetään, mikä ominaisuus on valittu (esim. "attr-voi")
+                let ominaisuusTunniste = document.getElementById(`skill-${taito.id}-attr`).value;
+
+                // 2. Haetaan kyseisen ominaisuuden laatikosta numero (esim. 15)
+                let ominaisuusNumero = parseInt(document.getElementById(ominaisuusTunniste).value) || 0;
+
+                // 3. Haetaan taidon oma bonus-numero
+                let taidonBonus = parseInt(document.getElementById(`skill-${taito.id}-bonus`).value) || 0;
+
+                // 4. Lasketaan arvot yhteen ja laitetaan tulos lukittuun yhteensä-kenttään
+                let yhteensa = ominaisuusNumero + taidonBonus;
+                document.getElementById(`skill-${taito.id}-total`).value = yhteensa;
+            });
+        }
+
+        // 2. Funktio, jolla tallennetaan tiedot lokaaliksi tiedostoksi
+        function tallennaHahmo() {
+            let hahmoData = {};
+            let ominaisuudet = document.querySelectorAll('.ominaisuus, .taito');
+
+            ominaisuudet.forEach(function(kentta) {
+                let tunniste = kentta.id;
+                let arvo = kentta.value;
+
+                hahmoData[tunniste] = arvo;
+            })
+
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(hahmoData, null, 2));
+            const latausLinkki = document.createElement('a');
+            latausLinkki.setAttribute("href", dataStr);
+            latausLinkki.setAttribute("download", "oma_hahmo.json");
+            document.body.appendChild(latausLinkki);
+            latausLinkki.click();
+            latausLinkki.remove();
+        }
+
+        // 3. Funktio, jolla ladataan aiemmin tallennettu tiedosto
+        function lataaHahmo(event) {
+            const tiedosto = event.target.files[0];
+            if (!tiedosto) return;
+
+            const lukija = new FileReader();
+            lukija.onload = function(e) {
+                const sisalto = e.target.result;
+                const hahmoData = JSON.parse(sisalto);
+                
+                // Päivitä kentät ladatuilla arvoilla
+                for (let tunniste in hahmoData) {
+                    let arvo = hahmoData[tunniste];
+                    let kentta = document.getElementById(tunniste);
+
+                    if (kentta) {
+                        kentta.value = arvo;
+                    }
+                }
+
+                // Laske yhteissummat uudelleen
+                laskeKaikki();
+            };
+            lukija.readAsText(tiedosto);
+        }
+
+        // Aja laskenta kerran heti kun sivu ladataan, jotta alkuarvot päivittyvät
+        window.onload = laskeKaikki;
+    </script>
+
+</body>
+</html>
